@@ -185,6 +185,22 @@
   .lvl2 .rowlabel{font-weight:500;color:var(--muted);padding-left:46px;font-size:12.5px;}
   .lvl1 .label-cell,.lvl2 .label-cell{gap:6px;}
 
+  /* Tabla Cotizaciones por dia */
+  .cotdia-card{overflow:visible;}
+  .cd-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface-alt);}
+  .cd-filters .filter{flex:0 1 240px;min-width:180px;}
+  #tbl-cotdia{width:auto;min-width:100%;}
+  #tbl-cotdia th,#tbl-cotdia td{padding:8px 7px;min-width:38px;}
+  #tbl-cotdia th.zona-head,#tbl-cotdia td.rowlabel{min-width:300px;padding-left:12px;}
+  #tbl-cotdia thead th.cd-day{text-align:center;}
+  #tbl-cotdia thead tr.metric-row th.cd-day{line-height:1.15;padding-top:5px;padding-bottom:5px;font-size:12px;}
+  #tbl-cotdia thead th.cd-day .cd-wd{display:block;font-size:9.5px;font-weight:600;letter-spacing:.04em;opacity:.8;text-transform:uppercase;}
+  #tbl-cotdia thead th.cd-we{background:#0b3f6b;}
+  #tbl-cotdia thead th.cd-wk{border-left:2px solid rgba(255,255,255,.45);}
+  #tbl-cotdia tbody td.cd-we{box-shadow:inset 0 0 0 100px rgba(10,79,150,.07);}
+  #tbl-cotdia tbody td.cd-wk{border-left:1px solid var(--border);}
+  #tbl-cotdia tbody td.cd-tot{font-weight:800;border-right:2px solid var(--border);}
+  #tbl-cotdia tbody td.cd-zero{color:var(--muted);opacity:.55;}
   tbody tr.total-row{background:var(--mint);}
   tbody tr.total-row td{font-weight:800;color:#4a3800;border-top:2px solid var(--mint-line);border-bottom:none;}
   tbody tr.total-row td.rowlabel{background:var(--mint);color:#4a3800;}
@@ -326,7 +342,7 @@
     <button type="button" class="page-tab" data-tab="renov">Renovaciones</button>
   </div>
 
-  <div class="updated-at">Última actualización: <strong>17-12-2026 11:51</strong> hrs</div>
+  <div class="updated-at">Última actualización: <strong>17-12-2026 12:09</strong> hrs</div>
 
   <div id="tab-funnel-panel">
   <div class="filters">
@@ -479,6 +495,42 @@
       </div>
     </details>
   </div>
+
+  <div class="card cotdia-card" id="cotdia-card">
+    <div class="card-head has-dl">
+      <h2>Cotizaciones por día</h2>
+      <span class="hint">Clic en ▸ para desglosar Zona → Sucursal → Vendedor · primera columna fija</span>
+    </div>
+    <div class="cd-filters">
+      <div class="filter ms-filter" id="ms-wrap-cd-semana">
+        <label>Semana</label>
+        <button type="button" class="ms-trigger" id="ms-trigger-cd-semana"><span></span></button>
+        <div class="ms-panel" id="ms-panel-cd-semana"></div>
+      </div>
+      <div class="filter ms-filter" id="ms-wrap-cd-dia">
+        <label>Día</label>
+        <button type="button" class="ms-trigger" id="ms-trigger-cd-dia"><span></span></button>
+        <div class="ms-panel" id="ms-panel-cd-dia"></div>
+      </div>
+    </div>
+    <div class="tablescroll">
+      <table id="tbl-cotdia" aria-label="Cotizaciones por dia, por zona, sucursal y vendedor">
+        <thead>
+          <tr class="group-row" id="cotdia-group-row"></tr>
+          <tr class="metric-row" id="cotdia-metric-row"></tr>
+        </thead>
+        <tbody id="cotdia-body"></tbody>
+      </table>
+    </div>
+    <details class="legend-details">
+      <summary>Ver definiciones de columnas</summary>
+      <div class="legend-note">
+        <b>Cotizaciones por día</b> = cotizaciones del Embudo Forum (mismo universo que Cotización de la tabla Funnel por Canal, incluye Otros) agrupadas por la fecha de la cotización. Cada columna es un día, con su día de la semana; los sábados y domingos van sombreados.
+        <b>Total</b> = suma de los días mostrados. Respeta los filtros Mes, Día, Zona, Sucursal y Canal de arriba; Flota/Retail y Categoría Venta no aplican (solo afectan a Venta). Los filtros Semana (lunes a domingo, con su número de semana) y Día de esta tarjeta solo afectan a esta tabla; "Limpiar Filtros" también los reinicia.
+        Desglose: Zona ▸ Sucursal ▸ Vendedor (vendedor homologado). Los meses cerrados muestran todos sus días; el mes en curso, hasta el último día con cotizaciones.
+      </div>
+    </details>
+  </div>
   </div>
 
   <div id="tab-renov-panel" style="display:none">
@@ -626,7 +678,7 @@
     </div>
   </div>
 
-  <footer id="footer">Fuente: Base_Cotizaciones_Usados_Cruce.xlsx · Maestro_homologado.xlsx (Homologado Sucursal → Zona) · Actualizado: 17-12-2026 11:51</footer>
+  <footer id="footer">Fuente: Base_Cotizaciones_Usados_Cruce.xlsx · Maestro_homologado.xlsx (Homologado Sucursal → Zona) · Actualizado: 17-12-2026 12:09</footer>
 </div>
 
 <script>
@@ -878,6 +930,9 @@ const state = {
   canales: new Set(),           // vacio = Todos los canales (con Total); si hay seleccion, se oculta el Total
   expanded: new Set(),
   expandedRenov: new Set(),      // expand/collapse propio de la tabla de la pestaña Renovaciones
+  cdSemanas: new Set(),          // filtro Semana de la tabla Cotizaciones por dia (clave = lunes de la semana, YYYY-MM-DD); vacio = todas
+  cdDias: new Set(),             // filtro Dia de la misma tabla (clave = fecha YYYY-MM-DD); vacio = todos
+  expandedCotDia: new Set(),     // expand/collapse de la tabla Cotizaciones por dia (zona / zona||sucursal)
   pageTab: 'funnel',             // pestaña activa: 'funnel' o 'renov'
   // Filtro de canal PROPIO del embudo (chips de la tarjeta), independiente
   // de "canales" (Filtro Canal de arriba, que es el que filtra la tabla).
@@ -1850,7 +1905,172 @@ function render(){
   document.getElementById('eyebrow').textContent = `Usados · Embudo Financiamiento · Venta`;
 
   renderRenovTable();
+  renderCotDia();
 }
+
+// ---- Tabla Cotizaciones por dia: filas Zona > Sucursal > Vendedor, columnas =
+// cada dia (con dia de la semana). Usa HISTORIAL[periodo].cotizacion (campo d =
+// fecha de cotizacion). Respeta Mes, Dia, Zona, Sucursal y Canal. ----
+const CD_CANAL_KEY = {Lead:'lead', Renovaciones:'renov', ASC:'asc', Otros:'otros'};
+const CD_WD = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const CD_WD_FULL = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+function cdWeekday(d){ return new Date(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10))).getUTCDay(); }
+function cdKey(y,m,dd){ return `${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`; }
+
+const CD_MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function cdDate(k){ return new Date(Date.UTC(+k.slice(0,4), +k.slice(5,7)-1, +k.slice(8,10))); }
+function cdFmt(dt){ return String(dt.getUTCDate()).padStart(2,'0') + ' ' + CD_MES[dt.getUTCMonth()]; }
+function cdMonday(k){ const dt = cdDate(k); dt.setUTCDate(dt.getUTCDate() - ((dt.getUTCDay() + 6) % 7)); return dt; }
+function cdWeekKey(k){ return cdMonday(k).toISOString().slice(0,10); }
+function cdIsoWeek(dt){
+  const t = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+}
+function cdWeekLabel(wk){
+  const mon = cdDate(wk), sun = new Date(mon.getTime() + 6 * 86400000);
+  return `Sem ${cdIsoWeek(mon)} · ${cdFmt(mon)} – ${cdFmt(sun)}`;
+}
+function cdDiaPasa(k){
+  return (state.cdSemanas.size === 0 || state.cdSemanas.has(cdWeekKey(k))) && (state.cdDias.size === 0 || state.cdDias.has(k));
+}
+const cdMsSemana = createMultiSelect({
+  triggerId:'ms-trigger-cd-semana', panelId:'ms-panel-cd-semana', allLabel:'Todas',
+  getSelected: () => state.cdSemanas, onChange: () => renderCotDia(),
+});
+const cdMsDia = createMultiSelect({
+  triggerId:'ms-trigger-cd-dia', panelId:'ms-panel-cd-dia', allLabel:'Todos',
+  getSelected: () => state.cdDias, onChange: () => renderCotDia(),
+});
+// Actualiza las opciones de Semana/Dia segun los dias disponibles; devuelve true si
+// alguna seleccion quedo obsoleta (p.ej. al cambiar el Mes) y hubo que depurarla.
+function cdSyncOptions(allCols){
+  const semanas = [], vistos = new Set();
+  allCols.forEach(c => { const wk = cdWeekKey(c.k); if (!vistos.has(wk)){ vistos.add(wk); semanas.push(wk); } });
+  const antes = state.cdSemanas.size + state.cdDias.size;
+  cdMsSemana.setOptions(semanas.map(wk => ({ value: wk, label: cdWeekLabel(wk) })));
+  cdMsDia.setOptions(allCols.map(c => ({ value: c.k, label: `${CD_WD[c.wd]} ${String(c.dd).padStart(2,'0')} ${CD_MES[c.mm-1]}` })));
+  return antes !== state.cdSemanas.size + state.cdDias.size;
+}
+
+function buildCotDia(){
+  const root = {};   // zona -> {tot, days, children: sucursal -> {tot, days, children: vendedor -> {tot, days}}}
+  const mk = () => ({tot:0, days:{}, children:{}});
+  const add = (nd, d, n) => { nd.tot += n; nd.days[d] = (nd.days[d] || 0) + n; };
+  const lastDay = {};  // periodo -> ultimo dia con datos
+  effectivePeriodos().forEach(p => {
+    (HISTORIAL[p].cotizacion || []).forEach(r => {
+      const ck = CD_CANAL_KEY[r.c];
+      if (!ck || !isCanalActive(ck)) return;
+      if (state.zonas.size && !state.zonas.has(r.z)) return;
+      if (state.sucursales.size && !state.sucursales.has(r.s)) return;
+      if (!r.d || !isDiaActive(r.d)) return;
+      if (!lastDay[p] || r.d > lastDay[p]) lastDay[p] = r.d;
+      if (!cdDiaPasa(r.d)) return;
+      const z = root[r.z] || (root[r.z] = mk());
+      const s = z.children[r.s] || (z.children[r.s] = mk());
+      const vKey = r.v || 'Sin vendedor';
+      const v = s.children[vKey] || (s.children[vKey] = mk());
+      add(z, r.d, r.n); add(s, r.d, r.n); add(v, r.d, r.n);
+    });
+  });
+  // columnas: cada dia desde el 1 hasta el ultimo con datos de cada mes elegido
+  const allCols = [];
+  Object.keys(lastDay).sort((a,b) => (a.slice(2)+a.slice(0,2)).localeCompare(b.slice(2)+b.slice(0,2))).forEach(p => {
+    const mm = +p.slice(0,2), yy = +p.slice(2);
+    // mes cerrado (no es el ultimo del historial): todos sus dias; mes en curso: hasta el ultimo con datos
+    const last = (p !== periodos[0]) ? new Date(yy, mm, 0).getDate() : +lastDay[p].slice(8,10);
+    for (let dd = 1; dd <= last; dd++){
+      const k = cdKey(yy, mm, dd);
+      if (!isDiaActive(k)) continue;
+      allCols.push({k, p, mm, yy, dd, wd: cdWeekday(k)});
+    }
+  });
+  return {root, cols: allCols.filter(c => cdDiaPasa(c.k)), allCols};
+}
+
+function cdSorted(obj, isZona){
+  return Object.keys(obj).sort((a,b) => {
+    if (isZona){ const ra = zonaRank(a), rb = zonaRank(b); if (ra !== rb) return ra - rb; }
+    return obj[b].tot - obj[a].tot || a.localeCompare(b);
+  });
+}
+
+function cdCells(nd, cols){
+  let h = `<td class="cd-tot">${fmtInt(nd.tot)}</td>`;
+  cols.forEach(c => {
+    const n = nd.days[c.k] || 0;
+    const cls = (c.wd === 0 || c.wd === 6 ? ' cd-we' : '') + (c.wd === 1 ? ' cd-wk' : '') + (n ? '' : ' cd-zero');
+    h += `<td class="${cls.trim()}">${n ? fmtInt(n) : '–'}</td>`;
+  });
+  return h;
+}
+
+function cdRow(level, label, nd, path, hasChildren, cols, zebra){
+  const expanded = state.expandedCotDia.has(path);
+  const toggle = hasChildren
+    ? `<span class="toggle" data-path="${path}">${expanded ? '▾' : '▸'}</span>`
+    : `<span class="toggle leaf">•</span>`;
+  const zebraClass = (level === 0 && zebra) ? ' zebra-a' : '';
+  return `<tr class="lvl${level}${zebraClass}" data-path="${path}">
+    <td class="rowlabel"><span class="label-cell">${toggle}<span>${label}</span></span></td>
+    ${cdCells(nd, cols)}
+  </tr>`;
+}
+
+function renderCotDia(){
+  let built = buildCotDia();
+  if (cdSyncOptions(built.allCols)) built = buildCotDia();
+  const {root, cols} = built;
+  let g1 = `<th class="zona-head" rowspan="2">Zona / Sucursal / Vendedor</th><th class="g-total" rowspan="2">Total</th>`;
+  let g2 = '';
+  const meses = [];
+  cols.forEach(c => { const l = meses[meses.length-1]; if (l && l.p === c.p) l.n++; else meses.push({p:c.p, n:1}); });
+  meses.forEach(m => { g1 += `<th class="g-total" colspan="${m.n}">${periodoLabel(m.p)}</th>`; });
+  cols.forEach(c => {
+    const cls = 'cd-day' + (c.wd === 0 || c.wd === 6 ? ' cd-we' : '') + (c.wd === 1 ? ' cd-wk' : '');
+    g2 += `<th class="${cls}" title="${CD_WD_FULL[c.wd]} ${String(c.dd).padStart(2,'0')}/${String(c.mm).padStart(2,'0')}/${c.yy}"><span class="cd-wd">${CD_WD[c.wd]}</span>${String(c.dd).padStart(2,'0')}</th>`;
+  });
+  document.getElementById('cotdia-group-row').innerHTML = g1;
+  document.getElementById('cotdia-metric-row').innerHTML = g2;
+
+  const zKeys = cdSorted(root, true);
+  if (!zKeys.length){
+    document.getElementById('cotdia-body').innerHTML = `<tr class="empty-row"><td colspan="${cols.length + 2}">No hay cotizaciones para este filtro.</td></tr>`;
+    return;
+  }
+  let html = '';
+  const totalNd = {tot:0, days:{}};
+  zKeys.forEach((zKey, zi) => {
+    const zNd = root[zKey];
+    totalNd.tot += zNd.tot;
+    Object.keys(zNd.days).forEach(d => { totalNd.days[d] = (totalNd.days[d] || 0) + zNd.days[d]; });
+    const zPath = zKey;
+    const sKeys = cdSorted(zNd.children, false);
+    html += cdRow(0, zKey, zNd, zPath, sKeys.length > 0, cols, zi % 2 === 0);
+    if (state.expandedCotDia.has(zPath)){
+      sKeys.forEach(sKey => {
+        const sNd = zNd.children[sKey];
+        const sPath = zPath + '||' + sKey;
+        const vKeys = cdSorted(sNd.children, false);
+        html += cdRow(1, sKey, sNd, sPath, vKeys.length > 0, cols, false);
+        if (state.expandedCotDia.has(sPath)){
+          vKeys.forEach(vKey => { html += cdRow(2, vKey, sNd.children[vKey], sPath + '||' + vKey, false, cols, false); });
+        }
+      });
+    }
+  });
+  html += `<tr class="total-row"><td class="rowlabel">TOTAL</td>${cdCells(totalNd, cols)}</tr>`;
+  document.getElementById('cotdia-body').innerHTML = html;
+}
+
+document.getElementById('cotdia-body').addEventListener('click', e => {
+  const t = e.target.closest('.toggle');
+  if (!t || t.classList.contains('leaf')) return;
+  const path = t.dataset.path;
+  if (state.expandedCotDia.has(path)) state.expandedCotDia.delete(path); else state.expandedCotDia.add(path);
+  renderCotDia();
+});
 
 document.getElementById('tbody').addEventListener('click', e => {
   const t = e.target.closest('.toggle');
@@ -1871,6 +2091,7 @@ $tipoVentaFunnel.addEventListener('change', () => { state.tipoVenta = $tipoVenta
 function resetFiltros(){
   state.zonas.clear(); state.sucursales.clear(); state.canales.clear();
   state.categoriasVenta.clear();
+  state.cdSemanas.clear(); state.cdDias.clear();
   state.expanded.clear(); state.expandedRenov.clear();
   msCatVenta.updateTrigger(); msCatVenta.renderPanel();
   msCatVentaRenov.updateTrigger(); msCatVentaRenov.renderPanel();
